@@ -71,10 +71,24 @@ function MiniDashboard() {
 export function TeamMarquee({
   locale,
   members = bundledTeam,
+  eagerCount = 0,
 }: {
   locale: Locale;
   /** Roster from the CMS; the bundled list is the fallback. */
   members?: TeamMemberView[];
+  /**
+   * How many photos of the FIRST copy to load eagerly (the ones inside the
+   * initial viewport). Measured rule, corrected 12/2026: the strip's first
+   * visible images (~4–6) must load eager — the first one with
+   * `fetchPriority="high"` — and only the rest stay lazy. An all-lazy strip
+   * shows empty cards for a beat on the pages where it *is* the hero
+   * (`/tiimi`), which is exactly the case this prop is for; on the pages
+   * where the strip sits far below the fold keep it at 0 (all lazy), because
+   * React's SSR turns every eager `<img>` into a `<link rel="preload">`
+   * candidate (19 × 2 photos ≈ 1 MB) and those then race the page's real LCP
+   * image.
+   */
+  eagerCount?: number;
 }) {
   const [active, setActive] = useState<number | null>(null);
   // The strip pattern depends on how many people are in the roster, which the
@@ -122,13 +136,16 @@ export function TeamMarquee({
               // The button's aria-label already names the member — a non-empty
               // alt here would make AT announce the name twice.
               alt=""
-              // The strip sits near the bottom of the home page, and the loop
-              // copy doubles every photo. Without `lazy`, React's SSR treats
-              // each eager <img> as a preload candidate: 19 × 2 team photos
-              // (~1 MB) went out as <link rel="preload"> and Link headers ahead
-              // of the hero image. Lazy images are neither preloaded nor
-              // fetched until the strip scrolls near the viewport.
-              loading="lazy"
+              // The loop copy doubles every photo, and React's SSR turns each
+              // eager <img> into a preload candidate. So only the first
+              // `eagerCount` photos of copy 0 — the ones actually inside the
+              // first viewport — are eager, and only the very first one is
+              // `fetchPriority="high"`; every other photo (including the whole
+              // loop copy) stays lazy, neither preloaded nor fetched until the
+              // strip scrolls near the viewport. Callers that hold the strip
+              // below the fold pass eagerCount={0}.
+              loading={copy === 0 && item.memberIndex < eagerCount ? "eager" : "lazy"}
+              fetchPriority={copy === 0 && item.memberIndex === 0 && eagerCount > 0 ? "high" : undefined}
               decoding="async"
               className={`h-full w-full object-cover transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                 isActive ? "scale-105 grayscale-0" : "grayscale-[0.2]"

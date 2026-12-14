@@ -142,7 +142,10 @@ export default async function TeamPage({ params }: PageProps<"/[locale]/tiimi">)
         </Reveal>
       </Container>
       <div className="mt-10 lg:mt-12">
-        <TeamMarquee locale={locale} members={teamStrip(team)} />
+        {/* The strip IS the /tiimi hero: its first ~5 photos sit inside the
+            initial viewport, so they load eager (first one high priority) and
+            only the rest of the band stays lazy. Measured rule, 12/2026. */}
+        <TeamMarquee locale={locale} members={teamStrip(team)} eagerCount={5} />
       </div>
       <Container className="pb-24 pt-12 lg:pb-32">
         <Reveal className="flex flex-col items-start gap-6">

@@ -122,7 +122,13 @@ export default async function InsightsPage({ params }: PageProps<"/[locale]/insi
                   alt={fc.title}
                   width={1600}
                   height={1066}
-                  fetchPriority="high"
+                  // Lazy, not eager. This is the page's own above-the-fold art,
+                  // so the browser still loads it immediately — but an eager
+                  // image makes React hoist a `<link rel="preload" as="image">`
+                  // and this payload is prefetched from the nav on every other
+                  // route, which put the blog image in front of their real LCP
+                  // image (measured 12/2026).
+                  loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
                 />
               ) : (
