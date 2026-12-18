@@ -148,10 +148,16 @@ export default async function CasesPage({ params }: PageProps<"/[locale]/caset">
                   width={1600}
                   height={1066}
                   className="h-full w-full object-contain"
-                  // The first tile is in the hero viewport — it should not wait
-                  // for the lazy pass like the ones scrolling in behind it.
-                  loading={i === 0 ? "eager" : "lazy"}
-                  fetchPriority={i === 0 ? "high" : undefined}
+                  // Lazy for EVERY tile, including the first. The first tile is
+                  // inside the hero viewport, so the browser still loads it at
+                  // once — but an eager tile makes React hoist a
+                  // `<link rel="preload" as="image" fetchPriority="high">`, and
+                  // this page's payload is prefetched from the nav on every
+                  // other route, so that preload landed on pages where the case
+                  // image is nowhere near the fold and raced their real LCP
+                  // image (measured 12/2026). Lazy images are neither preloaded
+                  // nor fetched until they are near the viewport.
+                  loading="lazy"
                 />
               </div>
               {/* `truncate`: the tiles shrink to fit the row, so a long client
